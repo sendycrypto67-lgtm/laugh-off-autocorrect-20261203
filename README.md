@@ -40,3 +40,24 @@ Before writing anything, `main.py` validates the line against the bounty gate in
 - no trailing newline.
 
 After writing, it reads `entry.txt` back and raises if the bytes on disk differ from the line, so what the grader reads is exactly what was validated. The gate limits are named constants at the top of the file, so a future rule change means editing one line, not hunting for a magic number.
+
+## Self-checks
+
+Verify the entry locally before submitting, with no sandbox needed:
+
+```sh
+# 1. Syntax check
+python3 -m py_compile main.py
+
+# 2. Run into a throwaway directory and inspect the output
+TMPDIR=$(mktemp -d)
+MAKEFUN_OUTPUT_DIR="$TMPDIR" python3 main.py
+wc -c "$TMPDIR/entry.txt"        # expect 100 bytes
+wc -l "$TMPDIR/entry.txt"        # expect 0 (one line, no trailing newline)
+sha256sum "$TMPDIR/entry.txt"    # expect ff0fc1e36afa0896d22d82090d5087539513e33dc2913714c09a29f33ba63f22
+
+# 3. Run with the default output directory (writes /output/entry.txt)
+python3 main.py
+```
+
+All three checks must pass: the file is byte-identical across runs (100 bytes, 1 line, no trailing newline, UTF-8), and the sha256 matches the value above. If any check fails, `main.py` exits non-zero and prints the reason instead of leaving a bad entry behind.
